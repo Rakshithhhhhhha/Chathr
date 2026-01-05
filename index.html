@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>HR Chatbot</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background-color: #dcdcdc;
+            height: 100vh;
+            display: flex;
+        }
+
+        /* Left Menu */
+        .menu {
+            width: 280px;
+            background: #2c2c2c;
+            color: white;
+            transition: width 0.3s;
+            overflow: hidden;
+        }
+
+        .menu.expanded {
+            width: 60px;
+        }
+
+        .menu button {
+            width: 100%;
+            padding: 15px;
+            background: #1e1e1e;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        .history {
+            padding: 10px;
+            font-size: 14px;
+        }
+
+        .history p {
+            background: #444;
+            padding: 8px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+        }
+
+        /* Main Chat Area */
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            text-align: center;
+            padding: 15px;
+            background: #bcbcbc;
+            font-size: 22px;
+            font-weight: bold;
+        }
+
+        .chat-box {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .message {
+            max-width: 60%;
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            clear: both;
+        }
+
+        .user {
+            background: #4CAF50;
+            color: white;
+            float: right;
+            text-align: right;
+        }
+
+        .bot {
+            background: #ffffff;
+            float: left;
+        }
+
+        /* Input Area */
+        .input-area {
+            padding: 15px;
+            background: #cfcfcf;
+            display: flex;
+            gap: 10px;
+        }
+
+        select, input {
+            padding: 12px;
+            font-size: 14px;
+            border-radius: 6px;
+            border: 1px solid #999;
+        }
+
+        select {
+            width: 160px;
+        }
+
+        input {
+            flex: 1;
+        }
+    </style>
+</head>
+<body>
+
+<!-- MENU -->
+<div class="menu" id="menu">
+    <button onclick="toggleMenu()">☰ Menu</button>
+    <div class="history" id="history"></div>
+</div>
+
+<!-- CHAT -->
+<div class="chat-area">
+    <header>HR Chatbot</header>
+
+    <div class="chat-box" id="chatBox"></div>
+
+    <div class="input-area">
+        <select id="country">
+            <option value="" disabled selected>Country</option>
+            <option value="india">India</option>
+            <option value="usa">USA</option>
+            <option value="canada">Canada</option>
+            <option value="mexico">Mexico</option>
+            <option value="brazil">Brazil</option>
+            <option value="argentina">Argentina</option>
+        </select>
+
+        <input type="text" id="question" placeholder="Ask your HR question and press Enter" />
+    </div>
+</div>
+
+<script>
+    function toggleMenu() {
+        document.getElementById("menu").classList.toggle("expanded");
+    }
+
+    const input = document.getElementById("question");
+    input.addEventListener("keypress", function (e) {
+        if (e.key === "Enter") {
+            askBot();
+        }
+    });
+
+    async function askBot() {
+        const country = document.getElementById("country").value;
+        const question = input.value;
+
+        if (!country || !question) return;
+
+        // Show user message
+        addMessage(question, "user");
+
+        // Save to menu history
+        const history = document.getElementById("history");
+        const item = document.createElement("p");
+        item.innerText = country.toUpperCase() + ": " + question;
+        history.appendChild(item);
+
+        // Clear inputs
+        document.getElementById("country").selectedIndex = 0;
+        input.value = "";
+
+        const response = await fetch("/ask", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ country, question })
+        });
+
+        const data = await response.json();
+        addMessage(data.answer, "bot");
+    }
+
+    function addMessage(text, type) {
+        const box = document.getElementById("chatBox");
+        const msg = document.createElement("div");
+        msg.className = "message " + type;
+        msg.innerText = text;
+        box.appendChild(msg);
+        box.scrollTop = box.scrollHeight;
+    }
+</script>
+
+</body>
+</html>
